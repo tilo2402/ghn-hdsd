@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>HDSD Phiếu Yêu Cầu – Hệ Thống Nội Bộ GHN</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Segoe UI',system-ui,sans-serif;display:flex;background:#0a1628}
+
+/* ═══════════════════════════════
+   LEFT SIDEBAR
+═══════════════════════════════ */
+.sidebar{
+  width:210px;flex-shrink:0;
+  height:100vh;
+  background:#fff;
+  border-right:1px solid #e5e7eb;
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  box-shadow:2px 0 16px rgba(0,0,0,.15);
+  z-index:10;
+}
+
+/* Logo area */
+.sidebar-logo{
+  padding:18px 16px 14px;
+  border-bottom:1px solid #f0f0f0;
+  flex-shrink:0;
+  cursor:pointer;
+}
+.sidebar-logo img{
+  width:100%;height:auto;display:block;
+  /* logo JPEG has white bg — looks perfect on white sidebar */
+}
+
+/* Nav list */
+.sidebar-nav{
+  flex:1;overflow-y:auto;
+  padding:10px 8px;
+  display:flex;flex-direction:column;gap:2px;
+}
+.sidebar-nav::-webkit-scrollbar{width:4px}
+.sidebar-nav::-webkit-scrollbar-thumb{background:#e0e0e0;border-radius:4px}
+
+.nav-item{
+  width:100%;text-align:left;
+  padding:9px 12px;border-radius:8px;border:none;
+  background:transparent;cursor:pointer;
+  font-size:.82rem;font-weight:500;color:#4b5563;
+  transition:all .18s;line-height:1.4;
+}
+.nav-item:hover{background:#fff5f0;color:#E8532D}
+.nav-item.active{
+  background:linear-gradient(135deg,#E8532D,#ff6b3d);
+  color:#fff;font-weight:700;
+  box-shadow:0 3px 12px rgba(232,83,45,.35);
+}
+
+/* Progress bar at bottom of sidebar */
+.sidebar-footer{
+  padding:12px 16px;
+  border-top:1px solid #f0f0f0;
+  font-size:.68rem;color:#9ca3af;
+  flex-shrink:0;
+}
+.sidebar-progress{
+  height:3px;background:#f0f0f0;border-radius:2px;margin-top:6px;overflow:hidden;
+}
+.sidebar-progress-fill{
+  height:100%;
+  background:linear-gradient(90deg,#E8532D,#ff6b3d);
+  transition:width .4s ease;border-radius:2px;
+}
+
+/* ═══════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════ */
+.main{
+  flex:1;height:100vh;overflow-y:auto;
+  position:relative;
+  /* dark circuit-board background */
+  background:
+    radial-gradient(ellipse 70% 60% at 85% 50%,rgba(0,50,160,.85) 0%,transparent 65%),
+    radial-gradient(ellipse 50% 70% at 10% 80%,rgba(232,0,45,.35) 0%,transparent 55%),
+    linear-gradient(160deg,#0a1628 0%,#0d2050 40%,#091535 100%);
+}
+.main::-webkit-scrollbar{width:6px}
+.main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
+.main::before{
+  content:'';position:fixed;
+  /* circuit board pattern fixed behind slides */
+  inset:0 0 0 210px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg stroke='%230055cc' stroke-width='.6' fill='none' opacity='.22'%3E%3Cline x1='0' y1='40' x2='40' y2='40'/%3E%3Cline x1='40' y1='0' x2='40' y2='40'/%3E%3Cline x1='80' y1='40' x2='120' y2='40'/%3E%3Cline x1='80' y1='0' x2='80' y2='40'/%3E%3Cline x1='0' y1='80' x2='40' y2='80'/%3E%3Cline x1='40' y1='80' x2='40' y2='120'/%3E%3Cline x1='80' y1='80' x2='120' y2='80'/%3E%3Cline x1='80' y1='80' x2='80' y2='120'/%3E%3Ccircle cx='40' cy='40' r='3'/%3E%3Ccircle cx='80' cy='40' r='3'/%3E%3Ccircle cx='40' cy='80' r='3'/%3E%3Ccircle cx='80' cy='80' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;
+}
+.main::after{
+  content:'';position:fixed;
+  top:-10%;left:calc(210px + 55%);
+  width:200px;height:150%;
+  background:linear-gradient(90deg,transparent,rgba(255,130,30,.15),transparent);
+  transform:rotate(-15deg);pointer-events:none;z-index:0;
+}
+
+/* ═══════════════════════════════
+   PANELS
+═══════════════════════════════ */
+.panels-wrap{
+  position:relative;z-index:1;
+  padding:20px 24px 32px;
+  min-height:100%;
+}
+.panel{display:none;animation:fadeUp .3s ease}
+.panel.active{display:flex;flex-direction:column;gap:0}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+.slides-wrap{display:flex;flex-direction:column;gap:20px}
+
+/* ═══════════════════════════════
+   SLIDE  — near-fullscreen
+═══════════════════════════════ */
+.slide{
+  /* Each slide ≈ full viewport height */
+  height:calc(100vh - 64px);
+  background:#fff;
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 8px 40px rgba(0,0,0,.35);
+  border:1px solid rgba(255,255,255,.08);
+  display:flex;flex-direction:column;
+  transition:box-shadow .25s;
+  scroll-snap-align:start;
+}
+.slide:hover{box-shadow:0 14px 56px rgba(0,0,0,.45)}
+
+/* Scrollsnap on main so slides "snap" into view */
+.main{scroll-snap-type:y proximity}
+.slides-wrap > .slide{scroll-snap-align:start}
+
+/* ══ IMG-WRAP fills slide ══ */
+.img-wrap{
+  position:relative;
+  flex:1;
+  overflow:hidden;
+  line-height:0;
+}
+.img-wrap img{
+  width:100%;height:100%;
+  object-fit:contain;
+  object-position:center top;
+  display:block;
+  image-rendering:auto;
+  background:#fff;
+}
+
+/* ══ Invisible hyperlink overlay ══ */
+.link-overlay{
+  position:absolute;display:block;cursor:pointer;
+}
+.link-overlay:hover{background:rgba(255,255,255,.06);outline:none}
+
+/* ══ Link pills ══ */
+.link-pills{
+  display:flex;gap:10px;flex-wrap:wrap;
+  padding:10px 16px;
+  background:linear-gradient(90deg,#fff5f5,#fff);
+  border-top:1px solid #fce4e4;
+  flex-shrink:0;
+}
+.link-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 14px;border-radius:20px;
+  background:#E8532D;color:#fff;
+  font-size:.78rem;font-weight:600;text-decoration:none;
+  transition:background .18s,transform .15s;white-space:nowrap;
+}
+.link-pill:hover{background:#c4381a;transform:scale(1.04)}
+
+/* ══ Fullscreen button ══ */
+.fs-btn{
+  position:absolute;top:10px;right:10px;z-index:3;
+  width:34px;height:34px;border-radius:8px;
+  background:rgba(0,0,0,.45);border:none;color:#fff;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity .2s,background .18s;
+  backdrop-filter:blur(4px);
+}
+.fs-btn svg{width:17px;height:17px}
+.img-wrap:hover .fs-btn{opacity:1}
+.fs-btn:hover{background:rgba(232,83,45,.9)}
+
+/* ═══════════════════════════════
+   FULLSCREEN OVERLAY
+═══════════════════════════════ */
+#fsOverlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.96);z-index:999;
+  flex-direction:column;align-items:center;justify-content:center;
+}
+#fsOverlay.open{display:flex;animation:fadeUp .2s ease}
+.fs-img-wrap{
+  position:relative;
+  max-width:calc(100vw - 110px);
+  max-height:calc(100vh - 100px);
+  display:flex;align-items:center;justify-content:center;
+}
+#fsImg{
+  max-width:100%;max-height:calc(100vh - 100px);
+  border-radius:10px;box-shadow:0 0 80px rgba(0,0,0,.7);display:block;
+  image-rendering:auto;
+  animation:fsZoom .25s ease;
+}
+@keyframes fsZoom{from{transform:scale(.93);opacity:0}to{transform:scale(1);opacity:1}}
+#fsLinks{position:absolute;inset:0;pointer-events:none}
+.fs-link-anchor{position:absolute;pointer-events:all;cursor:pointer}
+.fs-link-anchor:hover{background:rgba(255,255,255,.07)}
+.fs-topbar{
+  position:absolute;top:0;left:0;right:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.75),transparent);
+}
+.fs-topbar>*{pointer-events:all}
+.fs-counter{color:rgba(255,255,255,.75);font-size:.83rem;font-weight:600;letter-spacing:.04em}
+.fs-close{
+  background:rgba(255,255,255,.12);border:none;border-radius:50%;
+  width:38px;height:38px;color:#fff;font-size:1.2rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .18s;
+}
+.fs-close:hover{background:#E8532D}
+.fs-pills{
+  position:absolute;bottom:0;left:0;right:0;
+  display:flex;justify-content:center;gap:10px;flex-wrap:wrap;
+  padding:12px 20px;pointer-events:none;
+  background:linear-gradient(0deg,rgba(0,0,0,.75),transparent);
+}
+.fs-pills>*{pointer-events:all}
+.fs-nav{
+  position:absolute;top:50%;transform:translateY(-50%);
+  background:rgba(255,255,255,.1);border:none;border-radius:50%;
+  width:48px;height:48px;color:#fff;font-size:1.8rem;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .18s;z-index:1;backdrop-filter:blur(4px);
+}
+.fs-nav:hover{background:rgba(232,83,45,.9)}
+#fsPrev{left:14px}#fsNext{right:14px}
+
+/* ═══════════════════════════════
+   RESPONSIVE
+═══════════════════════════════ */
+@media(max-width:700px){
+  .sidebar{width:160px}
+  .main::before,.main::after{left:160px}
+  .nav-item{font-size:.74rem;padding:7px 10px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LEFT SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sidebar-logo" data-tab="cover" id="logoBtn">
+    <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/logo.png" alt="GiaoHangNhanh logo"/>
+  </div>
+  <nav class="sidebar-nav" role="navigation">
+    <button class="nav-item active" data-tab="cover" data-idx="0">Trang bìa</button>
+<button class="nav-item " data-tab="access" data-idx="1">Truy cập</button>
+<button class="nav-item " data-tab="create" data-idx="2">Tạo phiếu</button>
+<button class="nav-item " data-tab="dongphuc" data-idx="3">01 · Đồng phục</button>
+<button class="nav-item " data-tab="danhthiep" data-idx="4">02 · Danh thiếp</button>
+<button class="nav-item " data-tab="congtac" data-idx="5">03 · Công tác</button>
+<button class="nav-item " data-tab="theDeo" data-idx="6">04 · Thẻ đeo NV</button>
+<button class="nav-item " data-tab="hosopnv" data-idx="7">05 · Hồ sơ NV</button>
+<button class="nav-item " data-tab="thanks" data-idx="8">Kết thúc</button>
+
+  </nav>
+  <div class="sidebar-footer">
+    <div>Tháng 5 · 2026</div>
+    <div class="sidebar-progress">
+      <div class="sidebar-progress-fill" id="progFill" style="width:11.1%"></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ MAIN CONTENT ══ -->
+<main class="main" id="mainScroll">
+  <div class="panels-wrap">
+    
+    <section class="panel active" id="panel-cover">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="0">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-01.png" alt="Trang 1" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="0" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div></div>
+    </section>
+    <section class="panel " id="panel-access">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="1">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-02.png" alt="Trang 2" loading="lazy"/>
+            <a href="https://noibo.ghn.vn/" target="_blank" rel="noopener" class="link-overlay" style="left:21.11%;top:23.61%;width:20.14%;height:6.34%" title="noibo.ghn.vn"></a>
+            <button class="fs-btn" data-gidx="1" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          <div class="link-pills"><a href="https://noibo.ghn.vn/" target="_blank" rel="noopener" class="link-pill">🔗 noibo.ghn.vn</a></div>
+        </div>
+        <div class="slide" data-gidx="2">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-03.png" alt="Trang 3" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="2" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div></div>
+    </section>
+    <section class="panel " id="panel-create">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="3">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-04.png" alt="Trang 4" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="3" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div>
+        <div class="slide" data-gidx="4">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-05.png" alt="Trang 5" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="4" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div></div>
+    </section>
+    <section class="panel " id="panel-dongphuc">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="5">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-06.png" alt="Trang 6" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="5" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div></div>
+    </section>
+    <section class="panel " id="panel-danhthiep">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="6">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-07.png" alt="Trang 7" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="6" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div>
+        <div class="slide" data-gidx="7">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-08.png" alt="Trang 8" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="7" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div></div>
+    </section>
+    <section class="panel " id="panel-congtac">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="8">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-09.png" alt="Trang 9" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="8" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div></div>
+    </section>
+    <section class="panel " id="panel-theDeo">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="9">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-10.png" alt="Trang 10" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="9" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div>
+        <div class="slide" data-gidx="10">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-11.png" alt="Trang 11" loading="lazy"/>
+            <a href="https://docs.google.com/spreadsheets/d/1Vises95-WyRE6Url75BSr_ojbAUXro1QkiUlFjwQDK0/edit?gid=0#gid=0" target="_blank" rel="noopener" class="link-overlay" style="left:31.37%;top:19.54%;width:7.95%;height:6.17%" title="Tải file mẫu Thẻ đeo NV"></a>
+            <button class="fs-btn" data-gidx="10" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          <div class="link-pills"><a href="https://docs.google.com/spreadsheets/d/1Vises95-WyRE6Url75BSr_ojbAUXro1QkiUlFjwQDK0/edit?gid=0#gid=0" target="_blank" rel="noopener" class="link-pill">🔗 Tải file mẫu Thẻ đeo NV</a></div>
+        </div></div>
+    </section>
+    <section class="panel " id="panel-hosopnv">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="11">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-12.png" alt="Trang 12" loading="lazy"/>
+            <a href="https://docs.google.com/spreadsheets/d/1smlrzQKJ-5zsdTdNOO6v75S7xvcX75CHBu-hYxz1qRk/edit#gid=0" target="_blank" rel="noopener" class="link-overlay" style="left:86.33%;top:74.64%;width:7.51%;height:5.89%" title="Tải file mẫu Hồ sơ NV"></a>
+            <button class="fs-btn" data-gidx="11" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          <div class="link-pills"><a href="https://docs.google.com/spreadsheets/d/1smlrzQKJ-5zsdTdNOO6v75S7xvcX75CHBu-hYxz1qRk/edit#gid=0" target="_blank" rel="noopener" class="link-pill">🔗 Tải file mẫu Hồ sơ NV</a></div>
+        </div>
+        <div class="slide" data-gidx="12">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-13.png" alt="Trang 13" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="12" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div></div>
+    </section>
+    <section class="panel " id="panel-thanks">
+      <div class="slides-wrap">
+        <div class="slide" data-gidx="13">
+          <div class="img-wrap">
+            <img src="https://raw.githubusercontent.com/tilo2402/ghn-hdsd/main/images/slide-14.png" alt="Trang 14" loading="lazy"/>
+            
+            <button class="fs-btn" data-gidx="13" aria-label="Toàn màn hình">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+              </svg>
+            </button>
+          </div>
+          
+        </div></div>
+    </section>
+  </div>
+</main>
+
+<!-- ══ FULLSCREEN OVERLAY ══ -->
+<div id="fsOverlay" role="dialog" aria-modal="true">
+  <div class="fs-topbar">
+    <span class="fs-counter" id="fsCounter"></span>
+    <button class="fs-close" id="fsClose" aria-label="Đóng">✕</button>
+  </div>
+  <div class="fs-img-wrap">
+    <img id="fsImg" src="" alt="Slide toàn màn hình"/>
+    <div id="fsLinks"></div>
+  </div>
+  <div class="fs-pills" id="fsPills"></div>
+  <button class="fs-nav" id="fsPrev" aria-label="Trước">‹</button>
+  <button class="fs-nav" id="fsNext" aria-label="Sau">›</button>
+</div>
+
+<script>
+(function(){
+  const navBtns = document.querySelectorAll('.nav-item');
+  const panels  = document.querySelectorAll('.panel');
+  const progFill= document.getElementById('progFill');
+  let curTab = 0;
+
+  function goTab(idx){
+    navBtns.forEach((b,i)=>b.classList.toggle('active',i===idx));
+    panels.forEach((p,i)=>p.classList.toggle('active',i===idx));
+    curTab=idx;
+    progFill.style.width=((idx+1)/navBtns.length*100)+'%';
+    document.getElementById('mainScroll').scrollTo({top:0,behavior:'smooth'});
+  }
+  navBtns.forEach((btn,idx)=>btn.addEventListener('click',()=>goTab(idx)));
+  document.getElementById('logoBtn').addEventListener('click',()=>goTab(0));
+
+  /* Slide data for fullscreen */
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const slideData = slides.map(s=>{
+    const img=s.querySelector('img');
+    return {
+      src:img.src,
+      overlays:Array.from(s.querySelectorAll('.link-overlay')).map(a=>
+        ({href:a.href,title:a.title,style:a.getAttribute('style')})),
+      pills:Array.from(s.querySelectorAll('.link-pill')).map(a=>
+        ({href:a.href,text:a.textContent.trim()})),
+    };
+  });
+  const total=slideData.length;
+
+  /* Fullscreen */
+  const fso   =document.getElementById('fsOverlay');
+  const fsImg =document.getElementById('fsImg');
+  const fsLinks=document.getElementById('fsLinks');
+  const fsPills=document.getElementById('fsPills');
+  const fsCtr =document.getElementById('fsCounter');
+  let fsIdx=0;
+
+  function renderFs(){
+    const d=slideData[fsIdx];
+    fsImg.src=d.src;
+    fsCtr.textContent=(fsIdx+1)+' / '+total;
+    fsLinks.innerHTML='';
+    d.overlays.forEach(ov=>{
+      const a=document.createElement('a');
+      a.href=ov.href;a.target='_blank';a.rel='noopener';
+      a.className='fs-link-anchor';
+      a.setAttribute('style',ov.style);a.title=ov.title;
+      fsLinks.appendChild(a);
+    });
+    fsPills.innerHTML='';
+    d.pills.forEach(p=>{
+      const a=document.createElement('a');
+      a.href=p.href;a.target='_blank';a.rel='noopener';
+      a.className='link-pill';a.textContent=p.text;
+      fsPills.appendChild(a);
+    });
+  }
+
+  function openFs(idx){fsIdx=idx;renderFs();fso.classList.add('open');document.body.style.overflow='hidden';}
+  function closeFs(){fso.classList.remove('open');document.body.style.overflow='';}
+  function moveFs(d){
+    fsIdx=(fsIdx+d+total)%total;
+    fsImg.style.animation='none';
+    requestAnimationFrame(()=>{fsImg.style.animation=''});
+    renderFs();
+  }
+
+  document.getElementById('fsClose').onclick=closeFs;
+  document.getElementById('fsPrev').onclick=()=>moveFs(-1);
+  document.getElementById('fsNext').onclick=()=>moveFs(+1);
+  fso.addEventListener('click',e=>{if(e.target===fso)closeFs();});
+
+  document.querySelectorAll('.fs-btn').forEach(btn=>{
+    btn.addEventListener('click',e=>{e.stopPropagation();openFs(+btn.dataset.gidx);});
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(!fso.classList.contains('open')){
+      if(e.key==='ArrowDown'){
+        const next=Math.min(curTab+1,navBtns.length-1);goTab(next);
+      }
+      if(e.key==='ArrowUp'){
+        const prev=Math.max(curTab-1,0);goTab(prev);
+      }
+    }else{
+      if(e.key==='ArrowRight')moveFs(+1);
+      if(e.key==='ArrowLeft') moveFs(-1);
+      if(e.key==='Escape')    closeFs();
+    }
+  });
+})();
+</script>
+</body>
+</html>
